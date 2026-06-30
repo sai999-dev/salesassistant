@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rma_scheduler}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rma_scheduler}
+      POSTGRES_DB: ${POSTGRES_DB:-rma_scheduler}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: ${APP_NAME:-RevenueMissionAgent}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-sales@rmagent.com}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://rma_scheduler:rma_scheduler@db:5432/rma_scheduler}
+      MEETING_LINK: ${MEETING_LINK:-https://rmagent.com/growth-meeting}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-5}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      EMAIL_FROM: ${EMAIL_FROM:-RevenueMissionAgent <no-reply@rmagent.com>}
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
